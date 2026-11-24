@@ -27,10 +27,19 @@ POST /api/signup
   "password": "at-least-8-characters",
   "firstName": "Ikenna",
   "lastName": "Example",
-  "phoneNumber": "08012345678"
+  "phoneNumber": "08012345678",
+  "referralCode": "NXQ7F3K2A"
 }
 ```
-You get back a success message. That's it — now they log in.
+`referralCode` is optional — only send it if the person typed one in (e.g. a friend gave them a code). If they
+didn't come from a referral, just leave it out.
+
+You get back:
+```json
+{ "message": "Registration successful", "userId": "...", "referralCode": "NXQABC123" }
+```
+That `referralCode` is **their own new code** — show it to them so they can start sharing it with friends.
+That's it — now they log in.
 
 **Log in** — every time someone opens the app:
 ```
@@ -189,6 +198,32 @@ This automatically refunds their wallet — you don't need to do anything extra 
 
 ---
 
+## 6. Referrals — getting paid for bringing friends
+
+Every user already has their own referral code (they got it back when they signed up — see step 1). Show it
+to them somewhere easy to find, like a "Refer & Earn" screen, with a "copy" and "share" button.
+
+```
+GET /api/referral/me        (needs the wristband)
+```
+```json
+{ "referralCode": "NXQ7F3K2A", "referredBy": "someone_username", "totalReferrals": 3, "totalEarned": 600 }
+```
+- **`referralCode`** — their code. Show it big, make it easy to copy/share (e.g. "Sign up on NuraSMS with my
+  code NXQ7F3K2A!").
+- **`totalReferrals`** — how many people have signed up using their code.
+- **`totalEarned`** — how much they've made from referrals in total (₦200 × `totalReferrals`).
+- **`referredBy`** — if someone else's code was used when *this* user signed up, their username shows here.
+  Otherwise `null`. Just informational, nothing to do with it.
+
+**How the money actually works:** when a new person signs up and types in someone's referral code, **the
+person who owns that code** gets ₦200 added to their wallet automatically — no action needed from either side,
+it just happens the moment signup succeeds. The new person doesn't get anything extra for using a code, they
+just get a code of their own to start sharing. A code can be used by as many different people as want to sign
+up with it — it doesn't run out or expire.
+
+---
+
 ## Cheat sheet
 
 | What the user is doing | Call this | Needs login? |
@@ -205,5 +240,6 @@ This automatically refunds their wallet — you don't need to do anything extra 
 | Marking an order done | `POST /api/order/:orderId/finish` | Yes |
 | Cancelling an order (auto-refund) | `POST /api/order/:orderId/cancel` | Yes |
 | Viewing past purchases/transactions | `GET /api/get-transactions` | Yes |
+| Viewing their referral code + earnings | `GET /api/referral/me` | Yes |
 
 "Needs login" = send `Authorization: Bearer <accessToken>` on that request, or it'll be rejected.

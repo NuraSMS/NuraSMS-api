@@ -1,6 +1,7 @@
 const UserModel = require("../../models/User");
 const WalletModel = require("../../models/Wallet");
 const VirtualAccountModel = require("../../models/VirtualAccounts");
+const TransactionModel = require("../../models/Transactions");
 
 const getUsers = async (req, res) => {
   try {
@@ -57,23 +58,30 @@ const getUserById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const user = await UserModel.findById(id).select(
-      "-password -refreshToken -resetPasswordToken -resetPasswordExpires",
-    );
+    const user = await UserModel.findById(id)
+      .select("-password -refreshToken -resetPasswordToken -resetPasswordExpires")
+      .populate("referredBy", "username");
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const [wallet, virtualAccount] = await Promise.all([
+    const [wallet, virtualAccount, referralTransactions] = await Promise.all([
       WalletModel.findOne({ user: id }),
       VirtualAccountModel.findOne({ user: id }),
+      TransactionModel.find({ user: id, type: "credit", "meta.service": "referral" }),
     ]);
 
     return res.status(200).json({
       user,
       wallet: wallet || null,
       virtualAccount: virtualAccount || null,
+      referral: {
+        referralCode: user.referralCode,
+        referredBy: user.referredBy?.username || null,
+        totalReferrals: referralTransactions.length,
+        totalEarned: referralTransactions.reduce((sum, tx) => sum + tx.amount, 0),
+      },
     });
   } catch (error) {
     console.error("Admin get user error:", error);

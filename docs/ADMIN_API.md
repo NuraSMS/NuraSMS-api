@@ -145,12 +145,15 @@ One call to populate the admin home page.
 **Response `200`:**
 ```json
 {
-  "user": { /* user fields, no password */ },
+  "user": { "referralCode": "NXQ7F3K2A", "referredBy": { "_id": "...", "username": "..." }, "...": "..." },
   "wallet": { "balance": 5000, "isFrozen": false, "...": "..." },
-  "virtualAccount": { "customer": {}, "dedicatedAccount": {}, "...": "..." }
+  "virtualAccount": { "customer": {}, "dedicatedAccount": {}, "...": "..." },
+  "referral": { "referralCode": "NXQ7F3K2A", "referredBy": "someone_username", "totalReferrals": 3, "totalEarned": 600 }
 }
 ```
-`wallet`/`virtualAccount` are `null` if the user hasn't got one yet.
+`wallet`/`virtualAccount` are `null` if the user hasn't got one yet. `referral.totalReferrals`/`totalEarned`
+count this user's earnings **as a referrer** (people who signed up with *their* code) — see §9 below for the
+referral program overview.
 
 ### `PATCH /api/admin/users/:id` — 🔒 admin
 **Body (any subset):** `{ "firstName", "lastName", "email", "phoneNumber", "username" }`
@@ -314,6 +317,25 @@ and FX rate can be tuned live without a redeploy. This directly affects the pric
 **Body (any subset):** `{ "markupAmount": 1200, "usdNgnRate": 1400, "fivesimOperator": "any" }`
 **Response `200`:** `{ "message": "Settings updated", "settings": { ... } }`
 **Errors:** `400` `markupAmount` negative or `usdNgnRate` ≤ 0.
+
+---
+
+## 9. Referral program
+
+Every user gets a unique referral code automatically at signup (format `NXQ` + 6 random A–Z0–9 characters,
+e.g. `NXQ7F3K2A`, enforced unique at the database level). When a new user signs up with someone's code, **the
+referrer** gets ₦200 credited to their wallet — the new signup gets nothing extra, just their own code to
+start sharing. A code is reusable by unlimited different signups; it never expires.
+
+There's no dedicated admin CRUD for this — it's surfaced through the existing user endpoints:
+- `GET /api/admin/users/:id` → `referral` block (see §3) shows one user's code, who referred them (if anyone),
+  and their lifetime referral count/earnings.
+- Each referral payout is a normal wallet-credit `Transaction` tagged `meta.service: "referral"` with
+  `meta.referredUser`/`meta.referredUsername` — so `GET /api/admin/transactions?user=<id>` also surfaces them
+  mixed in with that user's other transaction history if you need the raw ledger view.
+
+**Existing users:** everyone who had an account before this feature shipped had a referral code backfilled
+onto their account in a one-time migration, so there's nothing you need to do per-user — it's already done.
 
 ---
 

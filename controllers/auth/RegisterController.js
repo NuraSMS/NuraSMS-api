@@ -1,5 +1,9 @@
 const bcrypt = require("bcrypt");
 const UserModel = require("../../models/User");
+const { generateUniqueReferralCode } = require("../../services/referral/generateReferralCode");
+const creditWallet = require("../../services/wallet/creditWallet");
+
+const REFERRAL_REWARD_AMOUNT = 200;
 
 const register = async (req, res) => {
   try {
@@ -10,6 +14,7 @@ const register = async (req, res) => {
       firstName,
       phoneNumber,
       lastName,
+      referralCode,
     } = req.body;
 
     // Validate required fields
@@ -27,6 +32,7 @@ const register = async (req, res) => {
     firstName = firstName.trim();
     lastName = lastName.trim();
     phoneNumber = phoneNumber.trim();
+    referralCode = referralCode ? referralCode.trim().toUpperCase() : undefined;
 
     // Validate username
 
@@ -91,11 +97,29 @@ const register = async (req, res) => {
       }
     }
 
+    // Validate referral code, if provided
+
+    let referrer = null;
+
+    if (referralCode) {
+      referrer = await UserModel.findOne({ referralCode });
+
+      if (!referrer) {
+        return res.status(400).json({
+          message: "Invalid referral code",
+        });
+      }
+    }
+
     // Hash password
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create user    
+    // Generate this user's own referral code
+
+    const newReferralCode = await generateUniqueReferralCode();
+
+    // Create user
 
     const user = await UserModel.create({
       username,
@@ -104,11 +128,34 @@ const register = async (req, res) => {
       phoneNumber,
       firstName,
       lastName,
+      referralCode: newReferralCode,
+      referredBy: referrer ? referrer._id : null,
     });
+
+    // Reward the referrer — best-effort, must never block/fail the signup itself
+
+    if (referrer) {
+      try {
+        await creditWallet({
+          userId: referrer._id,
+          amount: REFERRAL_REWARD_AMOUNT,
+          reference: `REFERRAL-${referrer._id}-${user._id}`,
+          source: "REFERRAL",
+          meta: {
+            service: "referral",
+            referredUser: user._id,
+            referredUsername: user.username,
+          },
+        });
+      } catch (referralError) {
+        console.error("Referral reward error:", referralError);
+      }
+    }
 
     return res.status(201).json({
       message: "Registration successful",
       userId: user._id,
+      referralCode: user.referralCode,
     });
 
   } catch (error) {

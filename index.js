@@ -41,6 +41,7 @@ app.use("/api", require("./routes/wallet/virtualAccountRoute"));
 app.use("/api", require("./routes/wallet/walletRoute"));
 app.use("/api", require("./routes/wallet/transactionRoute"));
 app.use("/api", require("./routes/wallet/webhookRoute"));
+app.use("/api/referral", require("./routes/referral/referralRoute"));
 
 // Admin routes
 app.use("/api/admin/auth", require("./routes/admin/adminAuthRoute"));

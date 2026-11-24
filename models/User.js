@@ -11,6 +11,8 @@ const userSchema = new Schema(
     lastName: { type: String, required: true },
     isSuspended: { type: Boolean, default: false },
     suspendedReason: { type: String, default: null },
+    referralCode: { type: String, unique: true, sparse: true, uppercase: true },
+    referredBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     resetPasswordToken: {
       type: String,
       default: null,

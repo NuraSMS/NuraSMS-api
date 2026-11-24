@@ -27,14 +27,21 @@ This is the public/user-facing API — what the main app frontend talks to. (The
   "password": "at-least-8-characters",
   "firstName": "Ikenna",
   "lastName": "Example",
-  "phoneNumber": "08012345678"
+  "phoneNumber": "08012345678",
+  "referralCode": "NXQABC123"
 }
 ```
-All fields required. `username` must be ≥3 chars, lowercase letters/numbers/underscores only (it's lowercased for
-you, so send it however, but duplicates are checked lowercase).
+All fields required except `referralCode` (optional). `username` must be ≥3 chars, lowercase letters/numbers/
+underscores only (it's lowercased for you, so send it however, but duplicates are checked lowercase).
 
-**Response `201`:** `{ "message": "Registration successful", "userId": "..." }`
-**Errors:** `400` validation · `409` username/email/phone already taken.
+If `referralCode` is sent, it must match an existing user's code (case-insensitive — it's uppercased server-side)
+or the whole signup is rejected. Every new user gets their **own** referral code automatically — see §5.
+
+**Response `201`:** `{ "message": "Registration successful", "userId": "...", "referralCode": "NXQ7F3K2A" }`
+Show that `referralCode` to the new user right away so they can start sharing it.
+
+**Errors:** `400` validation, or `400 { "message": "Invalid referral code" }` if `referralCode` didn't match
+anyone · `409` username/email/phone already taken.
 
 ### `POST /api/login`
 **Body:** `{ "identifier": "user@example.com", "password": "..." }` — `identifier` can be email **or** username.
@@ -239,6 +246,29 @@ seconds). Poll `GET /api/get-wallet-balance` after showing the transfer details,
 
 ---
 
+## 5. Referrals — 🔒 auth required
+
+Every user gets their own referral code automatically at signup (format `NXQ` + 6 random letters/numbers, e.g.
+`NXQ7F3K2A`). When someone new signs up using that code (see `referralCode` in §1), **the referrer** — not the
+new signup — gets ₦200 credited to their wallet. A code can be shared with and used by any number of different
+people; it never expires or runs out.
+
+### `GET /api/referral/me`
+**Response `200`:**
+```json
+{
+  "referralCode": "NXQ7F3K2A",
+  "referredBy": "someone_else_username",
+  "totalReferrals": 3,
+  "totalEarned": 600
+}
+```
+`referredBy` is `null` if this user signed up without using anyone's code. `totalReferrals`/`totalEarned` count
+only this user's earnings as a **referrer** (people who signed up using *their* code), not whether they were
+referred themselves.
+
+---
+
 ## Route summary
 
 | Method | Path | Auth |
@@ -261,3 +291,4 @@ seconds). Poll `GET /api/get-wallet-balance` after showing the transfer details,
 | GET | /api/get-transactions | user |
 | POST | /api/create-virtual-account | user |
 | GET | /api/get-virtual-account | user |
+| GET | /api/referral/me | user |
