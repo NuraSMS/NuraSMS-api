@@ -9,7 +9,7 @@ async function sendForgotPasswordMail({
     console.log("Sending forgot password email to:", email);
 
     const resetUrl =
-      `https://nurasms.com/reset-password/${token}`;
+      `https://nuraxq.com/reset-password/${token}`;
 
     const response = await resend.emails.send({
       from: "Nura SMS <no-reply@blisscourtapartments.com>",
