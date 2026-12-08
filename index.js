@@ -30,6 +30,10 @@ app.use(
   }),
 );
 
+// Mounted before the global express.json() below so its raw-body capture
+// (needed for HMAC signature verification) actually sees the unparsed body.
+app.use("/api", require("./routes/wallet/neurapayWebhookRoute"));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

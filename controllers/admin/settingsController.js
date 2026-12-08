@@ -15,7 +15,7 @@ const getPlatformSettings = async (req, res) => {
 
 const updatePlatformSettings = async (req, res) => {
   try {
-    const { markupAmount, usdNgnRate, fivesimOperator } = req.body;
+    const { markupAmount, usdNgnRate, fivesimOperator, activeFundingProvider, neurapayChannel } = req.body;
 
     const updates = { updatedBy: req.admin.id };
 
@@ -35,6 +35,17 @@ const updatePlatformSettings = async (req, res) => {
 
     if (fivesimOperator !== undefined) {
       updates.fivesimOperator = String(fivesimOperator).trim();
+    }
+
+    if (activeFundingProvider !== undefined) {
+      if (!["paystack", "neurapay"].includes(activeFundingProvider)) {
+        return res.status(400).json({ message: "activeFundingProvider must be 'paystack' or 'neurapay'" });
+      }
+      updates.activeFundingProvider = activeFundingProvider;
+    }
+
+    if (neurapayChannel !== undefined) {
+      updates.neurapayChannel = String(neurapayChannel).trim();
     }
 
     const settings = await SettingsModel.findOneAndUpdate(

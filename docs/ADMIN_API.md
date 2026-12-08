@@ -308,15 +308,25 @@ and FX rate can be tuned live without a redeploy. This directly affects the pric
   "settings": {
     "markupAmount": 1100,
     "usdNgnRate": 1347,
-    "fivesimOperator": "virtual8"
+    "fivesimOperator": "virtual8",
+    "activeFundingProvider": "paystack",
+    "neurapayChannel": "Paga"
   }
 }
 ```
+`activeFundingProvider` (`"paystack" | "neurapay"`) controls which provider `POST /api/create-virtual-account`
+and `GET /api/get-virtual-account` actually talk to, platform-wide — the frontend's two endpoints never change,
+only which backend they hit. `neurapayChannel` is which underlying rail NeuraPay issues the account through
+(`"Paga"`, `"PalmPay"`, …) — only relevant while NeuraPay is active.
 
 ### `PATCH /api/admin/settings` — 🔒 superadmin
-**Body (any subset):** `{ "markupAmount": 1200, "usdNgnRate": 1400, "fivesimOperator": "any" }`
+**Body (any subset):** `{ "markupAmount": 1200, "usdNgnRate": 1400, "fivesimOperator": "any", "activeFundingProvider": "neurapay", "neurapayChannel": "Paga" }`
 **Response `200`:** `{ "message": "Settings updated", "settings": { ... } }`
-**Errors:** `400` `markupAmount` negative or `usdNgnRate` ≤ 0.
+**Errors:** `400` `markupAmount` negative, `usdNgnRate` ≤ 0, or `activeFundingProvider` not `"paystack"`/`"neurapay"`.
+
+**One-time setup:** register `{{API_BASE_URL}}/api/webhook/neurapay` as the webhook URL in NeuraPay's Developer
+Webhook Center, and make sure `NEURAPAY_WEBHOOK_SECRET` in `.env` is set to the real signing secret from there
+(not the placeholder) — every webhook is rejected until it is.
 
 ---
 

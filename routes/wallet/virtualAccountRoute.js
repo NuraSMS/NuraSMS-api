@@ -1,5 +1,5 @@
 const express = require('express')
-const { createVirtualAccount, getVirtualAccount } = require('../../controllers/wallet/virtualAccountsController')
+const { createVirtualAccount, getVirtualAccount } = require('../../controllers/wallet/virtualAccountDispatchController')
 const authToken = require('../../middleware/auth')
 const router = express.Router()
 

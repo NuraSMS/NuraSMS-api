@@ -8,6 +8,8 @@ const getSettings = async () => {
     markupAmount: settings?.markupAmount ?? Number(process.env.NURASMS_MARKUP_AMOUNT || 1100),
     usdNgnRate: settings?.usdNgnRate ?? Number(process.env.NURASMS_USD_NGN_RATE),
     fivesimOperator: settings?.fivesimOperator || process.env.FIVESIM_OPERATOR || "any",
+    activeFundingProvider: settings?.activeFundingProvider || process.env.ACTIVE_FUNDING_PROVIDER || "paystack",
+    neurapayChannel: settings?.neurapayChannel || process.env.NEURAPAY_CHANNEL || "Paga",
   };
 };
 

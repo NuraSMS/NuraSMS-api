@@ -228,21 +228,28 @@ Paginated history of the logged-in user's own transactions.
 `"pending" | "success" | "failed"`.
 
 ### Funding the wallet
-There's no "pay now" endpoint — funding works by bank transfer into the user's own dedicated account number:
+There's no "pay now" endpoint — funding works by bank transfer into the user's own dedicated account number.
+Behind the scenes there are **two possible providers** (Paystack or NeuraPay) — which one is live is a
+platform-wide admin setting, not something the frontend chooses. These two endpoints always talk to whichever
+provider is currently active, so nothing here changes based on that:
 
 #### `POST /api/create-virtual-account`
-Creates (once) a personal Nigerian bank account number for the user via Paystack. Call this the first time a user
-wants to fund their wallet.
-**Response `200`:** `{ "account": { "customer": {...}, "dedicated_account": { "account_number": "...", "bank": { "name": "..." }, ... } } }`
+Creates (once) a personal Nigerian bank account number for the user. Call this the first time a user wants to
+fund their wallet.
+**Response `200`:** `{ "account": { "customer": {...}, "dedicatedAccount": { "account_number": "...", "bank_name": "...", ... } } }`
+Field names inside `dedicatedAccount` vary slightly by provider (e.g. Paystack nests a `bank` object, NeuraPay
+gives a flat `bank_name` string) — always read `account_number` and whatever bank-name field is present rather
+than assuming one exact shape.
 
 #### `GET /api/get-virtual-account`
 Fetches the account created above, for displaying "transfer to this account" details again later.
-**Response `200`:** `{ "_id": "...", "user": "...", "customer": {...}, "dedicatedAccount": { "account_number": "...", "bank": {...} } }`
+**Response `200`:** `{ "_id": "...", "user": "...", "provider": "paystack" | "neurapay", "customer": {...}, "dedicatedAccount": { "account_number": "...", "...": "..." } }`
 **Errors:** `404` if the user hasn't created one yet — prompt them to call `create-virtual-account` first.
 
 **Flow:** show the user the account number + bank name from either call → they transfer money into it from any
-banking app → Paystack notifies the backend via webhook → the wallet balance updates automatically (usually within
-seconds). Poll `GET /api/get-wallet-balance` after showing the transfer details, or just let the user refresh.
+banking app → the provider notifies the backend via webhook → the wallet balance updates automatically (usually
+within seconds). Poll `GET /api/get-wallet-balance` after showing the transfer details, or just let the user
+refresh.
 
 ---
 

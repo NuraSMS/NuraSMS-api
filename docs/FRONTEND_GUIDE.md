@@ -138,7 +138,9 @@ POST /api/create-virtual-account    (needs the wristband, no body — call once 
 GET  /api/get-virtual-account       (needs the wristband — call again later just to re-show the same details)
 ```
 Both give you back an account number + bank name. Show that to the user with a "transfer money here to fund
-your wallet" message. A few seconds after they transfer, their wallet balance updates automatically — you
+your wallet" message. (There are two possible providers behind this — Paystack or NeuraPay — but which one is
+live is decided platform-wide, not by your app, so you don't need to handle that; just show whatever account
+number comes back.) A few seconds after they transfer, their wallet balance updates automatically — you
 don't have to do anything else, just maybe poll `/api/get-wallet-balance` for a bit after showing the transfer
 screen so the UI updates once the money lands.
 
